@@ -1,0 +1,61 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id        String   @id @default(cuid())
+  email     String   @unique
+  name      String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  apiKeys   ApiKey[]
+  briefings Briefing[]
+  settings  Settings?
+}
+
+model ApiKey {
+  id        String   @id @default(cuid())
+  provider  String   // e.g., "openai", "anthropic", "google", "groq"
+  name      String   // User-friendly name
+  key       String   // Encrypted API key
+  isActive  Boolean  @default(true)
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model Briefing {
+  id          String   @id @default(cuid())
+  title       String
+  content     String   // Markdown content
+  type        String   // e.g., "daily", "weekly", "email_summary", "calendar_summary"
+  source      String?  // JSON string of sources used
+  userId      String
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+model Settings {
+  id                    String   @id @default(cuid())
+  userId                String   @unique
+  user                  User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  googleConnected       Boolean  @default(false)
+  googleAccessToken     String?
+  googleRefreshToken    String?
+  googleTokenExpiry     DateTime?
+  preferredAiProvider   String   @default("openai")
+  briefingTime          String   @default("09:00")
+  emailSignature        String?
+  createdAt             DateTime @default(now())
+  updatedAt             DateTime @updatedAt
+}
